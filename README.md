@@ -129,6 +129,12 @@ ctest --test-dir build -C Release
 SDL2 is fetched by CMake. With MinGW-w64 on Linux:
 `cmake -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`
 
+Or run `./build-mingw.sh` to build the Windows x64 release in `build-win`.
+Run `./build-mingw.sh --help` for dependencies and options.
+Both Debian's `-posix` compiler names and Arch/CachyOS's unsuffixed names are supported.
+An installed static Windows/MinGW SDL2 is preferred; otherwise CMake downloads SDL2.
+For a custom installation, use `SDL2_DIR=/path/to/SDL2/cmake ./build-mingw.sh`.
+
 ## Controls
 
 | Action | Xbox controller | Keyboard and mouse |

@@ -54,15 +54,21 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-ffile-prefix-map=${FETCHCONTENT_SOURCE_DIR_SDL2}=SDL2)
   endif()
 endif()
-  include(FetchContent)
-  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-  set(SDL_STATIC ON CACHE BOOL "" FORCE)
-  set(SDL_TEST OFF CACHE BOOL "" FORCE)
-  set(SDL_FORCE_STATIC_VCRT ON CACHE BOOL "" FORCE)
-  FetchContent_Declare(SDL2
-    URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-2.32.8.tar.gz
-    URL_HASH SHA256=0ca83e9c9b31e18288c7ec811108e58bac1f1bb5ec6577ad386830eac51c787e)
-  FetchContent_MakeAvailable(SDL2)
+  find_package(SDL2 CONFIG QUIET)
+  if(TARGET SDL2::SDL2-static AND TARGET SDL2::SDL2main)
+    message(STATUS "Using installed SDL2: ${SDL2_DIR}")
+  else()
+    message(STATUS "Installed static SDL2 not found; building downloaded SDL2")
+    include(FetchContent)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    set(SDL_FORCE_STATIC_VCRT ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(SDL2
+      URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-2.32.8.tar.gz
+      URL_HASH SHA256=0ca83e9c9b31e18288c7ec811108e58bac1f1bb5ec6577ad386830eac51c787e)
+    FetchContent_MakeAvailable(SDL2)
+  endif()
 
   # SMAA's shader goes into the program as it is (too long for one string literal).
   file(READ ${CMAKE_SOURCE_DIR}/third_party/smaa/SMAA.hlsl SMAA_HEX HEX)
