@@ -1840,7 +1840,7 @@ std::vector<Logic::Exit> Logic::exits(const original::Scene& scene, bool open) c
         if (data_.objects[i].type != Type::SceneTrigger || state_[i].zone < 0 || (open && !state_[i].active)) continue;
         const original::SceneZone& z = scene.zones[std::size_t(state_[i].zone)];
         out.push_back({z.node >= 0 ? transformPoint(z.centre, scene.nodes[std::size_t(z.node)].world) : z.centre,
-                       int(data_.objects[i].u32(fourcc("atgs"), 0)), int(data_.objects[i].u32(fourcc("atgs"), 1))});
+                       int(data_.objects[i].u32(fourcc("atgs"), 0)), int(data_.objects[i].u32(fourcc("atgs"), 1)), state_[i].zone});
     }
     return out;
 }

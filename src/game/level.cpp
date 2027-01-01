@@ -114,12 +114,32 @@ Level Level::load(const Vfs& vfs, std::string_view path, const original::Scenari
         for (const auto& k : t) fixed.triangles.push_back({base + k[0], base + k[1], base + k[2]});
         fixed.surfaces.resize(fixed.triangles.size(), surface);
     };
+    // Whether the block around these reaches into the place that takes him to another level.
+    const auto exits = l.logic.exits(scene);
+    const auto coversExit = [&](const std::vector<Vec3>& v) {
+        Vec3 lo{1e9f, 1e9f, 1e9f}, hi = -lo;
+        for (const Vec3 p : v)
+            for (int k = 0; k < 3; ++k) lo[k] = std::min(lo[k], p[k]), hi[k] = std::max(hi[k], p[k]);
+        constexpr int kSteps = 6;
+        for (const auto& e : exits) {
+            const original::SceneZone& z = scene.zones[std::size_t(e.zone)];
+            const Mat4 into = z.node >= 0 ? affineInverse(scene.nodes[std::size_t(z.node)].world) : Mat4::identity();
+            for (int i = 0; i < kSteps * kSteps * kSteps; ++i) {
+                const Vec3 at{lerp(lo.x, hi.x, (float(i % kSteps) + 0.5f) / kSteps), lerp(lo.y, hi.y, (float(i / kSteps % kSteps) + 0.5f) / kSteps),
+                              lerp(lo.z, hi.z, (float(i / (kSteps * kSteps)) + 0.5f) / kSteps)};
+                if (z.contains(transformPoint(at, into))) return true;
+            }
+        }
+        return false;
+    };
     for (const original::SceneCollider& c : scene.colliders) {
         const int owner = c.owner >= 0 ? c.owner : c.node;
         if ((!c.solid && !l.logic.drives(scene, owner)) || (l.logic.isCharacter(scene, owner) && !l.logic.isBoss(scene, owner))) continue;
         std::vector<Vec3> vertices;
         const Mat4 m = scene.nodes[std::size_t(c.node)].object();
         for (const Vec3 v : c.vertices) vertices.push_back(transformPoint(v, m));
+        // Solid, such a block would keep him out of the way down from the drained pool of the giant root.
+        if (c.volume && coversExit(vertices)) continue;
         add(&Level::collision, solid, owner, std::move(vertices), c.triangles, std::uint8_t((c.climb ? kClimbs : 0) | (c.soft ? kSoft : 0)));
     }
     for (const original::SceneMesh& m : scene.meshes) {

@@ -139,6 +139,7 @@ struct SceneZone {
 struct SceneCollider {
     int node = -1;        // vertices are local to this node
     bool solid = true;    // off: only once the game logic asks for it
+    bool volume = false;  // one of the faces that may cover a way to another level
     bool climb = false;   // he can climb it
     bool soft = false;    // he can fall on it from any height
     bool moving = false;  // belongs to an object instead of the level itself

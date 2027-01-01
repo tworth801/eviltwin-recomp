@@ -915,6 +915,7 @@ private:
             own.node = node;
             if (const Chunk* o = p ? parts[p - 1] : nullptr) {
                 own.solid = collides(*o);
+                own.volume = volume(*o);
                 own.climb = climbs(*o);
                 own.soft = soft(*o);
                 owners_.emplace_back(s_.colliders.size(), o->id());
@@ -930,6 +931,21 @@ private:
     static bool collides(const Chunk& state) {
         const Bytes* material = dataOf(state, fourcc("nco3"));
         return valueOf<std::uint32_t>(state, fourcc("ncol"), 1) != 0 && !(material && material->size() >= 8 && Reader(std::span(*material).subspan(4)).u32() == 21000);
+    }
+    // Faces with "nco2" (0, 0, 1 unless said otherwise) and the first of "nco3" (1) all off: such are
+    // the blocks around some ways to another level. The original has filters that pass them
+    // (0x00415CD0 reads the third of "nco2", 0x00435110 the first of "nco3"); which one it uses for
+    // Cyprien has not been traced. See Level::load.
+    static bool volume(const Chunk& state) {
+        const Bytes* sides = dataOf(state, fourcc("nco2"));
+        const Bytes* material = dataOf(state, fourcc("nco3"));
+        if (!sides || sides->size() < 12 || !material || material->size() < 4) return false;
+        // With "nco9" filled in they are something else, and stay.
+        const Bytes* other = dataOf(state, fourcc("nco9"));
+        if (other && std::any_of(other->begin(), other->end(), [](auto x) { return x != decltype(x){}; })) return false;
+        Reader s(*sides);
+        const std::uint32_t a = s.u32(), b = s.u32(), c = s.u32();
+        return a == 0 && b == 0 && c == 0 && Reader(*material).u32() == 0;
     }
     // Orig: 0x004213D0: 1 climbs like a ladder (2: a pole, which no level has).
     static bool climbs(const Chunk& state) { return (valueOf<std::uint32_t>(state, fourcc("nco4"), 0) & 0xFFFF) == 1; }

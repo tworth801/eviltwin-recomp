@@ -183,7 +183,7 @@ public:
     // Nodes that hurt a boss when they are struck now, by the rules of the level and the state of the boss.
     std::vector<int> targets() const;
     // The ways out of the level ("TrgScenar"): where each is, cm.
-    struct Exit { Vec3 at; int mission, level; };  // cm; where it leads to
+    struct Exit { Vec3 at; int mission, level, zone; };  // cm; where it leads to, and its place in Scene::zones
     std::vector<Exit> exits(const original::Scene& scene, bool open = false) const;  // `open`: only those that work now
     // The sign that he reads: a key in "item_*.txt", or empty. The game stands still meanwhile.
     const std::string& sign() const { return sign_; }
