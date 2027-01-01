@@ -246,7 +246,9 @@ void Player::move(const PlayerInput& in, const PhysicsSettings& s, const Collisi
 
     // Trapezoidal integration: jump height is independent of the step size.
     const float dz = velocity.z * dt - 0.5f * gravity * dt * dt;
-    velocity.z = std::clamp(velocity.z - gravity * dt, -s.maxFallSpeed, 60.0f);
+    // Steam and fans lift him no faster than he can fall ("PCyp.VitZ.Max"; that the original limits the
+    // way up too is not traced). Without it the steam of the fly swamp threw him far above the level.
+    velocity.z = std::clamp(velocity.z - gravity * dt, -s.maxFallSpeed, in.force.z > 0 ? s.maxFallSpeed : 60.0f);
 
     if (w.mesh) moveMesh(w, in, s, dz, dt);
     else moveBoxes(w, in, s, dz, dt);
