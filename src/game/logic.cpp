@@ -419,6 +419,11 @@ void Logic::start(original::Scene& scene, const original::Scenario* scenario, co
     pose(scene, 1);
     scene.updateWorld();
 }
+bool Logic::switched(int object) const {
+    return std::any_of(data_.rules.begin(), data_.rules.end(), [&](const auto& r) {
+        return std::any_of(r.actions.begin(), r.actions.end(), [&](const auto& a) { return a.object == object && a.index == 2; });
+    });
+}
 // Orig: EvilTwin.exe 0x004036F0 family, slot 0x40 of the objects
 void Logic::restart(original::Scene& scene) {
     heroActive_ = true;
@@ -1228,7 +1233,8 @@ void Logic::update(original::Scene& scene, int object, const LogicInput& in, flo
             else if (s.busy) { s.busy = false; changed(object); }
             break;
         case Type::TrigPhys:  // Orig: EvilTwin.exe 0x00496280
-            if (s.busy && o.u32(fourcc("atgp"), 3) && (s.time += dt) >= o.f32(fourcc("atgp"), 4)) { s.busy = false; changed(object); }
+            // Only those marked in "atg2" stop by themselves, after the time in "atgp". Orig: 0x00495F00
+            if (s.busy && o.u32(fourcc("atg2"), 0) && (s.time += dt) >= o.f32(fourcc("atgp"), 4)) { s.busy = false; changed(object); }
             break;
         case Type::Teleport: {
             const bool now = in.alive && s.active && inZone(scene, object, in.feet);
@@ -1466,7 +1472,9 @@ void Logic::act(original::Scene& scene, int object, int action, std::uint32_t va
             // Orig: EvilTwin.exe 0x004A4220, 0x004A4310, 0x004A4400, 0x004A4460, 0x004A4520, 0x004A44C0
             case 5: case 6: events.damage = std::max(events.damage, 1); events.hitBy = action; break;
             case 7:
-                if (source >= 0 && data_.objects[std::size_t(source)].type == Type::TrigPhys && state_[std::size_t(source)].busy) {
+                // The original gives him the push whether the zone is on or not (0x004AF120). Those that a
+                // rule switches on are kept still until it has, so that a fan that is off stays off.
+                if (source >= 0 && data_.objects[std::size_t(source)].type == Type::TrigPhys && (state_[std::size_t(source)].busy || !switched(source))) {
                     const LogicObject& t = data_.objects[std::size_t(source)];
                     force_ = {t.f32(fourcc("atgp"), 0), t.f32(fourcc("atgp"), 1), t.f32(fourcc("atgp"), 2)};
                 }

@@ -200,6 +200,7 @@ public:
     std::size_t rulesFired() const { return fired_; }
 
 private:
+    bool switched(int object) const;  // a rule turns this wind zone on
     struct State {
         bool active = true, busy = false, wanted = false, ended = false;
         int value = 0;           // the main property of the type
