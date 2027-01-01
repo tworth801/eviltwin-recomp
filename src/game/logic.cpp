@@ -1473,10 +1473,14 @@ void Logic::act(original::Scene& scene, int object, int action, std::uint32_t va
             case 5: case 6: events.damage = std::max(events.damage, 1); events.hitBy = action; break;
             case 7:
                 // The original gives him the push whether the zone is on or not (0x004AF120). Those that a
-                // rule switches on are kept still until it has, so that a fan that is off stays off.
-                if (source >= 0 && data_.objects[std::size_t(source)].type == Type::TrigPhys && (state_[std::size_t(source)].busy || !switched(source))) {
+                // rule switches on are kept still until it has, so that a fan that is off stays off. Of the
+                // others only those that mostly lift: with our movement, the current under the pool of the
+                // giant root swept him past the way out and out of the level.
+                if (source >= 0 && data_.objects[std::size_t(source)].type == Type::TrigPhys) {
                     const LogicObject& t = data_.objects[std::size_t(source)];
-                    force_ = {t.f32(fourcc("atgp"), 0), t.f32(fourcc("atgp"), 1), t.f32(fourcc("atgp"), 2)};
+                    const Vec3 push{t.f32(fourcc("atgp"), 0), t.f32(fourcc("atgp"), 1), t.f32(fourcc("atgp"), 2)};
+                    const bool lifts = push.z >= std::max(std::fabs(push.x), std::fabs(push.y));
+                    if (state_[std::size_t(source)].busy || (lifts && !switched(source))) force_ = push;
                 }
                 if (source >= 0 && characterOf_[std::size_t(source)] >= 0) force_ = characters[std::size_t(characterOf_[std::size_t(source)])].breath();
                 break;
