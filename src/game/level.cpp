@@ -132,6 +132,37 @@ Level Level::load(const Vfs& vfs, std::string_view path, const original::Scenari
         }
         return false;
     };
+    // Whether anything can be seen where one would stand on such a block (metres).
+    const auto shows = [&](const std::vector<Vec3>& vertices) {
+        Vec3 lo = vertices.front(), hi = vertices.front();
+        for (const Vec3& v : vertices) {
+            lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)};
+            hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)};
+        }
+        lo = lo * kMetresPerUnit;
+        hi = hi * kMetresPerUnit;
+        for (const auto& mesh : scene.meshes) {
+            if (mesh.node < 0) continue;
+            const Mat4& world = scene.nodes[std::size_t(mesh.node)].world;
+            for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+                Vec3 p[3];
+                for (std::size_t n = 0; n < 3; ++n) p[n] = transformPoint(mesh.vertices[mesh.indices[t + n]].position, world) * kMetresPerUnit;
+                const Vec3 a = p[1] - p[0], b = p[2] - p[0];
+                const float area = a.x * b.y - a.y * b.x;
+                if (std::fabs(area) < 1e-6f) continue;
+                for (int i = 1; i < 6; ++i)
+                    for (int j = 1; j < 6; ++j) {
+                        const float x = lo.x + (hi.x - lo.x) * float(i) / 6, y = lo.y + (hi.y - lo.y) * float(j) / 6;
+                        const float u = ((x - p[0].x) * b.y - (y - p[0].y) * b.x) / area;
+                        const float v = ((y - p[0].y) * a.x - (x - p[0].x) * a.y) / area;
+                        if (u < 0 || v < 0 || u + v > 1) continue;
+                        const float z = p[0].z + u * a.z + v * b.z;
+                        if (z > hi.z - 1.2f && z < hi.z + 0.6f) return true;
+                    }
+            }
+        }
+        return false;
+    };
     for (const original::SceneCollider& c : scene.colliders) {
         const int owner = c.owner >= 0 ? c.owner : c.node;
         if ((!c.solid && !l.logic.drives(scene, owner)) || (l.logic.isCharacter(scene, owner) && !l.logic.isBoss(scene, owner))) continue;
@@ -140,6 +171,9 @@ Level Level::load(const Vfs& vfs, std::string_view path, const original::Scenari
         for (const Vec3 v : c.vertices) vertices.push_back(transformPoint(v, m));
         // Solid, such a block would keep him out of the way down from the drained pool of the giant root.
         if (c.volume && coversExit(vertices)) continue;
+        // Nor is an unseen one something to stand on: one floats where the steam of the fly swamp sets
+        // him down, and he walked on the air there.
+        if (c.box && !shows(vertices)) continue;
         add(&Level::collision, solid, owner, std::move(vertices), c.triangles, std::uint8_t((c.climb ? kClimbs : 0) | (c.soft ? kSoft : 0)));
     }
     for (const original::SceneMesh& m : scene.meshes) {

@@ -916,6 +916,7 @@ private:
             if (const Chunk* o = p ? parts[p - 1] : nullptr) {
                 own.solid = collides(*o);
                 own.volume = volume(*o);
+                own.box = own.triangles.size() == 12 && bare(*o);
                 own.climb = climbs(*o);
                 own.soft = soft(*o);
                 owners_.emplace_back(s_.colliders.size(), o->id());
@@ -946,6 +947,13 @@ private:
         Reader s(*sides);
         const std::uint32_t a = s.u32(), b = s.u32(), c = s.u32();
         return a == 0 && b == 0 && c == 0 && Reader(*material).u32() == 0;
+    }
+    // The first of "nco3" off and nothing in "nco9". See Level::load.
+    static bool bare(const Chunk& state) {
+        const Bytes* material = dataOf(state, fourcc("nco3"));
+        const Bytes* other = dataOf(state, fourcc("nco9"));
+        if (!material || material->size() < 4 || Reader(*material).u32() != 0) return false;
+        return !other || std::all_of(other->begin(), other->end(), [](auto x) { return x == decltype(x){}; });
     }
     // Orig: 0x004213D0: 1 climbs like a ladder (2: a pole, which no level has).
     static bool climbs(const Chunk& state) { return (valueOf<std::uint32_t>(state, fourcc("nco4"), 0) & 0xFFFF) == 1; }
